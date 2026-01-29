@@ -1,0 +1,122 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================
+// ENUMS
+// ============================================
+
+enum OrderStatus {
+  pending
+  paid
+  shipped
+  delivered
+  cancelled
+}
+
+enum PaymentStatus {
+  paid
+  unpaid
+}
+
+// ============================================
+// MODELS
+// ============================================
+
+model User {
+  id                BigInt   @id @default(autoincrement())
+  name              String
+  phone_number      String   @unique
+  country_code      String   @default("+964")
+  email             String?  @unique
+  password          String?
+  role              String   @default("customer")
+  is_phone_verified Boolean  @default(false)
+  created_at        DateTime @default(now())
+  updated_at        DateTime @updatedAt
+
+  // Relations
+  orders Order[]
+
+  @@index([phone_number])
+  @@index([email])
+  @@map("users")
+}
+
+model Category {
+  id         BigInt   @id @default(autoincrement())
+  name       String
+  slug       String   @unique
+  created_at DateTime @default(now())
+
+  // Relations
+  products Product[]
+
+  @@index([slug])
+  @@map("categories")
+}
+
+model Product {
+  id          BigInt   @id @default(autoincrement())
+  name        String
+  slug        String   @unique
+  category_id BigInt
+  description String
+  price       BigInt
+  stock       BigInt
+  image       String
+  created_at  DateTime @default(now())
+
+  // Relations
+  category    Category    @relation(fields: [category_id], references: [id], onDelete: Cascade)
+  order_items OrderItem[]
+
+  @@index([category_id])
+  @@index([slug])
+  @@map("products")
+}
+
+model Order {
+  id             BigInt        @id @default(autoincrement())
+  user_id        BigInt
+  total          BigInt
+  status         OrderStatus   @default(pending)
+  payment_status PaymentStatus @default(unpaid)
+  payment_method String
+  created_at     DateTime      @default(now())
+
+  // Relations
+  user        User        @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  order_items OrderItem[]
+
+  @@index([user_id])
+  @@index([status])
+  @@index([payment_status])
+  @@map("orders")
+}
+
+model OrderItem {
+  id         BigInt   @id @default(autoincrement())
+  order_id   BigInt
+  product_id BigInt
+  quantity   BigInt
+  subtotal   BigInt
+  created_at DateTime @default(now())
+
+  // Relations
+  order   Order   @relation(fields: [order_id], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@index([order_id])
+  @@index([product_id])
+  @@map("order_items")
+}
+
